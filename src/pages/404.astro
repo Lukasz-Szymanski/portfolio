@@ -1,0 +1,45 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { useTranslations } from '../i18n/utils';
+
+const tEn = useTranslations('en');
+const tPl = useTranslations('pl');
+---
+
+<Layout title="404">
+  <section class="max-w-[1400px] mx-auto px-6 md:px-10 py-24 flex-grow flex flex-col justify-center items-start space-y-6">
+    <p class="studio-eyebrow">404</p>
+    <h1
+      id="notfound-title"
+      data-pl={tPl('404.title')}
+      class="studio-display text-[42px] sm:text-[56px] text-[var(--color-ink)]"
+    >
+      {tEn('404.title')}
+    </h1>
+    <p
+      id="notfound-desc"
+      data-pl={tPl('404.desc')}
+      class="text-[16px] text-[var(--color-ink-secondary)] max-w-md"
+    >
+      {tEn('404.desc')}
+    </p>
+    <div class="pt-2 flex flex-wrap gap-4">
+      <a id="notfound-home" href="/" data-pl={tPl('404.home')} class="btn-primary">{tEn('404.home')}</a>
+      <a id="notfound-works" href="/audio-video" data-pl={tPl('cta.works')} class="btn-secondary">{tEn('cta.works')}</a>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const isPl = window.location.pathname.startsWith('/pl') || localStorage.getItem('user-lang') === 'pl';
+  if (isPl) {
+    const title = document.getElementById('notfound-title');
+    const desc = document.getElementById('notfound-desc');
+    const home = document.getElementById('notfound-home') as HTMLAnchorElement | null;
+    const works = document.getElementById('notfound-works') as HTMLAnchorElement | null;
+    if (title?.dataset.pl) title.textContent = title.dataset.pl;
+    if (desc?.dataset.pl) desc.textContent = desc.dataset.pl;
+    if (home?.dataset.pl) { home.textContent = home.dataset.pl; home.href = '/pl/'; }
+    if (works?.dataset.pl) { works.textContent = works.dataset.pl; works.href = '/pl/audio-video'; }
+  }
+</script>

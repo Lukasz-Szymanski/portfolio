@@ -10,7 +10,7 @@ Source code for [szymanski.studio](https://szymanski.studio) - my personal websi
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/)
 - **Language:** TypeScript
 - **Icons:** [Lucide Astro](https://lucide.dev/)
-- **Deployment:** Netlify
+- **Deployment:** Vercel
 
 ## Features
 

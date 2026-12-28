@@ -1,0 +1,198 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import VideoModal from '../VideoModal.astro';
+import { Image } from 'astro:assets';
+import profileImg from '../../assets/images/main/profile-img.png';
+import { useTranslations } from '../../i18n/utils';
+
+interface Props {
+  lang: 'en' | 'pl';
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const base = lang === 'pl' ? '/pl' : '';
+
+const leadWork = {
+  id: "dqFi5vlX7Mk",
+  title: t('soundtrack.1.title'),
+  credit: `${t('soundtrack.dirPrefix')} ${t('soundtrack.1.director')}`,
+  role: t('role.scoring'),
+  category: `${t('soundtrack.1.genre')} / 2025`,
+  desc: t('soundtrack.1.desc'),
+  url: "https://www.youtube.com/watch?v=dqFi5vlX7Mk",
+};
+
+const secondaryWorks = [
+  {
+    id: "f6yXdA5Xlso",
+    title: t('video.1.title'),
+    credit: t('video.1.author'),
+    role: t('role.video'),
+    category: `${t('video.1.genre')} / 2023`,
+    desc: t('video.1.desc'),
+    url: "https://youtu.be/f6yXdA5Xlso",
+    span: "lg:col-span-7",
+  },
+  {
+    id: "d58dRJi16_o",
+    title: t('soundtrack.2.title'),
+    credit: `${t('soundtrack.dirPrefix')} ${t('soundtrack.2.director')}`,
+    role: t('role.scoring'),
+    category: `${t('soundtrack.2.genre')} / 2023`,
+    desc: t('soundtrack.2.desc'),
+    url: "https://www.youtube.com/watch?v=d58dRJi16_o",
+    span: "lg:col-span-5",
+  },
+];
+---
+
+<Layout title="Home" description={t('index.meta.desc')} fullBleedVideo={true}>
+  
+  <!-- Section 1: Full-Viewport Showreel Hero -->
+  <section class="min-h-[calc(100dvh-68px)] flex flex-col justify-end max-w-[1400px] w-full mx-auto px-6 md:px-10 pt-16 pb-14 md:pb-20">
+    <div class="max-w-3xl space-y-6">
+      <p class="studio-eyebrow">{t('index.eyebrow')}</p>
+      <h1 class="studio-display text-[42px] sm:text-[56px] lg:text-[68px] text-[var(--color-ink)]">
+        {t('index.hero.title')}
+      </h1>
+      <p class="text-[16px] sm:text-[18px] text-[var(--color-ink-secondary)] max-w-[46ch] leading-relaxed">
+        {t('index.hero.desc')}
+      </p>
+      <div class="pt-2 flex flex-wrap items-center gap-4">
+        <a href={`${base}/audio-video`} class="btn-primary">
+          {t('cta.works')}
+        </a>
+        <a href={`${base}/contact`} class="btn-secondary">
+          {t('cta.contact')}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Asymmetric Cinema Showcase -->
+  <section class="w-full bg-[var(--color-canvas)] border-t border-[var(--color-hairline)]">
+    <div class="max-w-[1400px] mx-auto px-6 md:px-10 py-24 md:py-32 space-y-16">
+      
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <h2 class="studio-display text-[32px] sm:text-[44px] text-[var(--color-ink)]">
+          {t('index.selected.title')}
+        </h2>
+        <a href={`${base}/audio-video`} class="text-[14px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-accent)] transition-colors">
+          {t('index.selected.all')} &rarr;
+        </a>
+      </div>
+
+      <!-- Lead Wide Feature -->
+      <article class="reveal group">
+        <a
+          href={leadWork.url}
+          data-cinema-id={leadWork.id}
+          data-cinema-title={leadWork.title}
+          data-cinema-meta={`${leadWork.role} - ${leadWork.credit} / ${leadWork.category}`}
+          data-cinema-url={leadWork.url}
+          class="block cursor-pointer space-y-5"
+        >
+          <div class="aspect-[16/9] lg:aspect-[21/9] w-full overflow-hidden bg-[var(--color-surface)] border border-[var(--color-hairline)] group-hover:border-[var(--color-accent)] transition-colors duration-200">
+            <img
+              src={`https://i.ytimg.com/vi/${leadWork.id}/maxresdefault.jpg`}
+              onerror={`if(!this.dataset.fb){this.dataset.fb='1';this.src='https://i.ytimg.com/vi/${leadWork.id}/sddefault.jpg'}else{this.src='https://i.ytimg.com/vi/${leadWork.id}/hqdefault.jpg'}`}
+              alt={leadWork.title}
+              class="cinema-frame-img w-full h-full object-cover"
+            />
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline">
+            <div class="md:col-span-5">
+              <p class="studio-meta text-[var(--color-accent)] mb-1">{leadWork.role}</p>
+              <h3 class="studio-display text-[28px] sm:text-[34px] text-[var(--color-ink)] group-hover:text-[var(--color-accent)] transition-colors">
+                {leadWork.title}
+              </h3>
+              <p class="studio-meta mt-1">{leadWork.credit} &nbsp;/&nbsp; {leadWork.category}</p>
+            </div>
+            <p class="md:col-span-7 text-[15px] text-[var(--color-ink-secondary)] max-w-[60ch]">
+              {leadWork.desc}
+            </p>
+          </div>
+        </a>
+      </article>
+
+      <!-- Offset Asymmetric Duo (7 cols + 5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pt-4">
+        {secondaryWorks.map(work => (
+          <article class={`reveal group ${work.span}`}>
+            <a
+              href={work.url}
+              data-cinema-id={work.id}
+              data-cinema-title={work.title}
+              data-cinema-meta={`${work.role} - ${work.credit} / ${work.category}`}
+              data-cinema-url={work.url}
+              class="block cursor-pointer space-y-4"
+            >
+              <div class="aspect-video w-full overflow-hidden bg-[var(--color-surface)] border border-[var(--color-hairline)] group-hover:border-[var(--color-accent)] transition-colors duration-200">
+                <img
+                  src={`https://i.ytimg.com/vi/${work.id}/maxresdefault.jpg`}
+                  onerror={`if(!this.dataset.fb){this.dataset.fb='1';this.src='https://i.ytimg.com/vi/${work.id}/sddefault.jpg'}else{this.src='https://i.ytimg.com/vi/${work.id}/hqdefault.jpg'}`}
+                  alt={work.title}
+                  loading="lazy"
+                  class="cinema-frame-img w-full h-full object-cover"
+                />
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-baseline justify-between gap-4">
+                  <div>
+                    <p class="studio-meta text-[var(--color-accent)] mb-1">{work.role}</p>
+                    <h3 class="studio-display text-[24px] text-[var(--color-ink)] group-hover:text-[var(--color-accent)] transition-colors">
+                      {work.title}
+                    </h3>
+                    <p class="studio-meta mt-1">{work.credit}</p>
+                  </div>
+                  <span class="studio-meta shrink-0">{work.category}</span>
+                </div>
+                <p class="text-[14px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[55ch]">
+                  {work.desc}
+                </p>
+              </div>
+            </a>
+          </article>
+        ))}
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Section 3: Real Portrait Editorial Split -->
+  <section class="w-full bg-[var(--color-surface)] border-t border-[var(--color-hairline)]">
+    <div class="max-w-[1400px] mx-auto px-6 md:px-10 py-24 md:py-32 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      
+      <div class="reveal lg:col-span-5">
+        <div class="aspect-[4/5] w-full overflow-hidden border border-[var(--color-hairline)] bg-[var(--color-canvas)]">
+          <Image
+            src={profileImg}
+            alt="Łukasz Szymański"
+            class="w-full h-full object-cover object-top"
+          />
+        </div>
+      </div>
+
+      <div class="reveal lg:col-span-7 space-y-7">
+        <h2 class="studio-display text-[34px] sm:text-[48px] text-[var(--color-ink)]">
+          {t('index.portrait.title')}
+        </h2>
+        <p class="text-[16px] sm:text-[18px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[54ch]">
+          {t('index.portrait.desc')}
+        </p>
+        <div class="pt-2 flex flex-wrap items-center gap-6">
+          <a href={`${base}/contact`} class="btn-primary">
+            {t('cta.contact')}
+          </a>
+          <a href={`${base}/about`} class="text-[14px] font-medium text-[var(--color-ink)] hover:text-[var(--color-accent)] transition-colors">
+            {t('index.portrait.link')} &rarr;
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <VideoModal />
+</Layout>
