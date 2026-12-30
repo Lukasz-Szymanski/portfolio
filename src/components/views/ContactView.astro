@@ -10,21 +10,22 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 
 const email = 'kontakt@szymanski.studio';
+const formEndpoint = import.meta.env.PUBLIC_CONTACT_FORM_ENDPOINT || '';
 
 const socialLinks = [
   { name: 'YouTube', url: 'https://www.youtube.com/channel/UCKNDC6ymPscd0PPdEGr8eJw' },
   { name: 'Instagram', url: 'https://www.instagram.com/szymanski_studio/' },
   { name: 'LinkedIn', url: 'https://www.linkedin.com/in/lukasz-szymanski94/' },
-  { name: 'X / Twitter', url: 'https://twitter.com/siemabrokul' },
+  { name: 'X', url: 'https://x.com/siemabrokul' },
 ];
 ---
 
 <Layout title={t('nav.contact')} description={t('contact.meta.desc')}>
   <div class="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24 w-full flex-grow flex flex-col justify-center space-y-20">
-    
+
     <!-- Header + Direct Email + Inquiry Composer Split -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-16 items-start">
-      
+
       <!-- Left: Direct Contact Info -->
       <div class="lg:col-span-6 space-y-8">
         <div class="space-y-5">
@@ -32,19 +33,20 @@ const socialLinks = [
           <h1 class="studio-display text-[42px] sm:text-[56px] lg:text-[64px] text-[var(--color-ink)]">
             {t('contact.title')}
           </h1>
-          <p class="text-[17px] text-[var(--color-ink-secondary)] max-w-[46ch] leading-relaxed">
+          <p class="text-[17px] text-[var(--color-ink-secondary)] max-w-[50ch] leading-relaxed">
             {t('contact.desc')}
           </p>
         </div>
 
-        <div class="pt-2 space-y-4">
+        <div class="pt-2 space-y-3">
           <a
             href={`mailto:${email}`}
+            data-track-email="contact_header"
             class="block studio-display text-[24px] sm:text-[32px] text-[var(--color-ink)] hover:text-[var(--color-accent)] transition-colors break-all"
           >
             {email}
           </a>
-          <div class="flex items-center gap-4">
+          <div class="flex flex-wrap items-center gap-4">
             <button
               id="copy-email-btn"
               type="button"
@@ -52,32 +54,59 @@ const socialLinks = [
               data-copied="false"
               data-copied-text={t('contact.copied')}
               data-copy-text={t('contact.copy')}
+              data-error-text={t('contact.copyError')}
               class="btn-secondary cursor-pointer"
             >
               <span id="copy-btn-text">{t('contact.copy')}</span>
             </button>
+            <p id="copy-error" class="hidden text-[13px] text-[var(--color-accent)]" role="alert"></p>
             <span id="copy-status" class="sr-only" aria-live="polite"></span>
           </div>
         </div>
 
-        <!-- Two Inquiry Notes -->
+        <!-- Two Inquiry Notes with Quick Form Pre-Select -->
         <div class="pt-8 border-t border-[var(--color-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-8">
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             <h2 class="studio-display text-[20px] text-[var(--color-ink)]">{t('contact.scoring.title')}</h2>
             <p class="text-[14px] text-[var(--color-ink-secondary)] leading-relaxed">{t('contact.scoring.desc')}</p>
+            <button
+              type="button"
+              data-select-project={t('contact.form.typeScoring')}
+              class="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--color-accent)] hover:text-[var(--color-ink)] active:scale-[0.97] transition-[color,transform] duration-150 cursor-pointer pt-1"
+            >
+              {t('contact.scoring.action')} &rarr;
+            </button>
           </div>
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             <h2 class="studio-display text-[20px] text-[var(--color-ink)]">{t('contact.video.title')}</h2>
             <p class="text-[14px] text-[var(--color-ink-secondary)] leading-relaxed">{t('contact.video.desc')}</p>
+            <button
+              type="button"
+              data-select-project={t('contact.form.typeVideo')}
+              class="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--color-accent)] hover:text-[var(--color-ink)] active:scale-[0.97] transition-[color,transform] duration-150 cursor-pointer pt-1"
+            >
+              {t('contact.video.action')} &rarr;
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- Right: Static Vercel-Safe Inquiry Composer (mailto + copy fallback, zero 405) -->
+      <!-- Right: Inquiry Composer (Direct Endpoint if configured, else mailto + copy fallback) -->
       <div class="lg:col-span-6 bg-[var(--color-surface)] border border-[var(--color-hairline)] p-6 sm:p-10 space-y-6">
         <h2 class="studio-display text-[24px] text-[var(--color-ink)]">{t('contact.form.title')}</h2>
-        
-        <form id="studio-contact-form" data-email={email} class="space-y-5">
+
+        <form
+          id="studio-contact-form"
+          novalidate
+          data-email={email}
+          data-endpoint={formEndpoint}
+          data-sending-text={t('contact.form.sending')}
+          data-submit-text={t('contact.form.submit')}
+          data-sent-direct-text={t('contact.form.sentDirect')}
+          data-sent-mailto-text={t('contact.form.sent')}
+          data-send-error-text={t('contact.form.sendError')}
+          class="space-y-5"
+        >
           <div class="flex flex-col gap-2">
             <label for="contact-email" class="text-[13px] font-medium text-[var(--color-ink)]">
               {t('contact.form.email')}
@@ -88,9 +117,13 @@ const socialLinks = [
               type="email"
               required
               autocomplete="email"
+              aria-describedby="contact-email-error"
               placeholder={t('contact.form.emailPlaceholder')}
               class="studio-input"
             />
+            <p id="contact-email-error" class="hidden text-[13px] text-[var(--color-accent)]" role="alert">
+              {t('contact.form.emailError')}
+            </p>
           </div>
 
           <div class="flex flex-col gap-2">
@@ -113,36 +146,45 @@ const socialLinks = [
               name="message"
               rows="4"
               required
+              minlength="10"
+              aria-describedby="contact-message-error"
               placeholder={t('contact.form.messagePlaceholder')}
               class="studio-input resize-y"
             ></textarea>
+            <p id="contact-message-error" class="hidden text-[13px] text-[var(--color-accent)]" role="alert">
+              {t('contact.form.messageError')}
+            </p>
           </div>
 
           <div class="pt-1 flex flex-wrap items-center gap-4">
-            <button type="submit" class="btn-primary cursor-pointer">
+            <button id="contact-submit-btn" type="submit" class="btn-primary cursor-pointer">
               {t('contact.form.submit')}
             </button>
           </div>
 
-          <!-- Inline fallback confirmation (no 405, works for webmail users too) -->
+          <!-- Inline feedback panel -->
           <div
             id="form-feedback"
             class="hidden border-l-2 border-[var(--color-accent)] bg-[var(--color-canvas)] p-4 space-y-3"
             aria-live="polite"
           >
-            <p class="text-[13px] text-[var(--color-ink-secondary)] leading-relaxed">
+            <p id="form-feedback-text" class="text-[13px] text-[var(--color-ink-secondary)] leading-relaxed">
               {t('contact.form.sent')}
             </p>
-            <button
-              id="copy-msg-btn"
-              type="button"
-              data-copied="false"
-              data-copy-text={t('contact.form.copyMsg')}
-              data-copied-text={t('contact.form.copiedMsg')}
-              class="btn-secondary cursor-pointer text-[13px]"
-            >
-              <span id="copy-msg-text">{t('contact.form.copyMsg')}</span>
-            </button>
+            <div id="copy-msg-wrap" class="flex flex-wrap items-center gap-3">
+              <button
+                id="copy-msg-btn"
+                type="button"
+                data-copied="false"
+                data-copy-text={t('contact.form.copyMsg')}
+                data-copied-text={t('contact.form.copiedMsg')}
+                data-error-text={t('contact.copyError')}
+                class="btn-secondary cursor-pointer text-[13px]"
+              >
+                <span id="copy-msg-text">{t('contact.form.copyMsg')}</span>
+              </button>
+              <p id="copy-msg-error" class="hidden text-[12px] text-[var(--color-accent)]" role="alert"></p>
+            </div>
           </div>
         </form>
       </div>
@@ -153,11 +195,12 @@ const socialLinks = [
     <section class="pt-10 border-t border-[var(--color-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <span class="studio-meta uppercase tracking-wider">{t('contact.socials')}</span>
       <div class="flex flex-wrap gap-8">
-        {socialLinks.map(social => (
+        {socialLinks.map((social) => (
           <a
             href={social.url}
             target="_blank"
             rel="noopener noreferrer"
+            data-social-name={social.name}
             class="text-[14px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-accent)] transition-colors"
           >
             {social.name} &#8599;
@@ -170,60 +213,177 @@ const socialLinks = [
 </Layout>
 
 <script>
+  import { trackEvent } from '../../lib/analytics';
+
   // Copy direct email address
   const copyBtn = document.getElementById('copy-email-btn');
   const copyBtnText = document.getElementById('copy-btn-text');
   const copyStatus = document.getElementById('copy-status');
+  const copyError = document.getElementById('copy-error');
 
   if (copyBtn && copyBtnText) {
     const email = copyBtn.getAttribute('data-email') || '';
     const copiedText = copyBtn.getAttribute('data-copied-text') || 'Address copied';
     const copyText = copyBtn.getAttribute('data-copy-text') || 'Copy address';
+    const errorText = copyBtn.getAttribute('data-error-text') || '';
 
     copyBtn.addEventListener('click', async () => {
+      copyError?.classList.add('hidden');
       try {
         await navigator.clipboard.writeText(email);
         copyBtn.setAttribute('data-copied', 'true');
         copyBtnText.textContent = copiedText;
         if (copyStatus) copyStatus.textContent = copiedText;
+        trackEvent('email_copy', { location: 'contact' });
         setTimeout(() => {
           copyBtn.setAttribute('data-copied', 'false');
           copyBtnText.textContent = copyText;
           if (copyStatus) copyStatus.textContent = '';
         }, 2000);
-      } catch (err) {
-        console.error('Failed to copy email: ', err);
+      } catch {
+        if (copyError && errorText) {
+          copyError.textContent = errorText;
+          copyError.classList.remove('hidden');
+        }
       }
     });
   }
 
-  // Vercel-safe static inquiry form handler
+  // Quick-select project type from inquiry cards
+  const typeSelect = document.getElementById('contact-type') as HTMLSelectElement | null;
+  const messageInput = document.getElementById('contact-message') as HTMLTextAreaElement | null;
+  const emailInput = document.getElementById('contact-email') as HTMLInputElement | null;
+  const emailError = document.getElementById('contact-email-error');
+  const messageError = document.getElementById('contact-message-error');
+
+  document.querySelectorAll<HTMLButtonElement>('[data-select-project]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const value = btn.getAttribute('data-select-project');
+      if (typeSelect && value) {
+        typeSelect.value = value;
+      }
+      emailInput?.focus();
+      emailInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
+  function clearFieldError(input: HTMLElement | null, errorEl: HTMLElement | null) {
+    input?.removeAttribute('aria-invalid');
+    errorEl?.classList.add('hidden');
+  }
+
+  emailInput?.addEventListener('input', () => clearFieldError(emailInput, emailError));
+  messageInput?.addEventListener('input', () => clearFieldError(messageInput, messageError));
+
+  // Track outbound social clicks
+  document.querySelectorAll<HTMLAnchorElement>('[data-social-name]').forEach((link) => {
+    link.addEventListener('click', () => {
+      trackEvent('social_click', {
+        platform: link.getAttribute('data-social-name') || 'unknown',
+      });
+    });
+  });
+
+  // Inquiry form handler: inline validation + optional direct endpoint + mailto/copy fallback
   const form = document.getElementById('studio-contact-form') as HTMLFormElement | null;
+  const submitBtn = document.getElementById('contact-submit-btn') as HTMLButtonElement | null;
   const feedback = document.getElementById('form-feedback');
+  const feedbackText = document.getElementById('form-feedback-text');
+  const copyMsgWrap = document.getElementById('copy-msg-wrap');
   const copyMsgBtn = document.getElementById('copy-msg-btn');
   const copyMsgText = document.getElementById('copy-msg-text');
+  const copyMsgError = document.getElementById('copy-msg-error');
   let composedBody = '';
 
-  form?.addEventListener('submit', (e) => {
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    const fromEmail = emailInput?.value.trim() || '';
+    const projectType = typeSelect?.value || '';
+    const message = messageInput?.value.trim() || '';
+
+    let hasError = false;
+    if (!EMAIL_PATTERN.test(fromEmail)) {
+      emailInput?.setAttribute('aria-invalid', 'true');
+      emailError?.classList.remove('hidden');
+      emailInput?.focus();
+      hasError = true;
+    } else {
+      clearFieldError(emailInput, emailError);
+    }
+
+    if (message.length < 10) {
+      messageInput?.setAttribute('aria-invalid', 'true');
+      messageError?.classList.remove('hidden');
+      if (!hasError) messageInput?.focus();
+      hasError = true;
+    } else {
+      clearFieldError(messageInput, messageError);
+    }
+
+    if (hasError) return;
+
     const targetEmail = form.getAttribute('data-email') || 'kontakt@szymanski.studio';
-    const fromEmail = (document.getElementById('contact-email') as HTMLInputElement | null)?.value.trim() || '';
-    const projectType = (document.getElementById('contact-type') as HTMLSelectElement | null)?.value || '';
-    const message = (document.getElementById('contact-message') as HTMLTextAreaElement | null)?.value.trim() || '';
+    const endpoint = form.getAttribute('data-endpoint') || '';
+    const sendingText = form.getAttribute('data-sending-text') || 'Sending...';
+    const submitText = form.getAttribute('data-submit-text') || 'Send inquiry';
+    const sentDirectText = form.getAttribute('data-sent-direct-text') || '';
+    const sentMailtoText = form.getAttribute('data-sent-mailto-text') || '';
+    const sendErrorText = form.getAttribute('data-send-error-text') || '';
 
     const subject = `[szymanski.studio] ${projectType}`;
     composedBody = `From: ${fromEmail}\nProject: ${projectType}\n\n${message}`;
 
+    trackEvent('contact_submit', {
+      project_type: projectType,
+      method: endpoint ? 'direct_api' : 'mailto',
+    });
+
+    if (endpoint) {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = sendingText;
+      }
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ email: fromEmail, projectType, message }),
+        });
+        if (!res.ok) throw new Error('Request failed');
+        if (feedbackText && sentDirectText) feedbackText.textContent = sentDirectText;
+        copyMsgWrap?.classList.add('hidden');
+        feedback?.classList.remove('hidden');
+        form.reset();
+        return;
+      } catch {
+        if (feedbackText && sendErrorText) feedbackText.textContent = sendErrorText;
+        copyMsgWrap?.classList.remove('hidden');
+        feedback?.classList.remove('hidden');
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = submitText;
+        }
+      }
+    } else {
+      if (feedbackText && sentMailtoText) feedbackText.textContent = sentMailtoText;
+      copyMsgWrap?.classList.remove('hidden');
+      feedback?.classList.remove('hidden');
+    }
+
     const mailtoUrl = `mailto:${targetEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(composedBody)}`;
     window.location.href = mailtoUrl;
-
-    feedback?.classList.remove('hidden');
   });
 
   copyMsgBtn?.addEventListener('click', async () => {
     if (!composedBody || !copyMsgText) return;
+    copyMsgError?.classList.add('hidden');
     const copiedText = copyMsgBtn.getAttribute('data-copied-text') || 'Copied';
     const copyText = copyMsgBtn.getAttribute('data-copy-text') || 'Copy message';
+    const errorText = copyMsgBtn.getAttribute('data-error-text') || '';
     try {
       await navigator.clipboard.writeText(composedBody);
       copyMsgBtn.setAttribute('data-copied', 'true');
@@ -232,8 +392,11 @@ const socialLinks = [
         copyMsgBtn.setAttribute('data-copied', 'false');
         copyMsgText.textContent = copyText;
       }, 2000);
-    } catch (err) {
-      console.error('Failed to copy message: ', err);
+    } catch {
+      if (copyMsgError && errorText) {
+        copyMsgError.textContent = errorText;
+        copyMsgError.classList.remove('hidden');
+      }
     }
   });
 </script>

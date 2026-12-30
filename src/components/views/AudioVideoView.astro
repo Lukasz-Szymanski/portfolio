@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import VideoModal from '../VideoModal.astro';
 import { useTranslations } from '../../i18n/utils';
+import { soundtracks, videos } from '../../data/works';
 
 interface Props {
   lang: 'en' | 'pl';
@@ -10,50 +11,6 @@ interface Props {
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 const base = lang === 'pl' ? '/pl' : '';
-
-const soundtracks = [
-  {
-    id: "dqFi5vlX7Mk",
-    title: t('soundtrack.1.title'),
-    director: t('soundtrack.1.director'),
-    description: t('soundtrack.1.desc'),
-    genre: t('soundtrack.1.genre'),
-    year: "2025",
-    url: "https://www.youtube.com/watch?v=dqFi5vlX7Mk"
-  },
-  {
-    id: "d58dRJi16_o",
-    title: t('soundtrack.2.title'),
-    director: t('soundtrack.2.director'),
-    description: t('soundtrack.2.desc'),
-    genre: t('soundtrack.2.genre'),
-    year: "2023",
-    url: "https://www.youtube.com/watch?v=d58dRJi16_o"
-  }
-];
-
-const videos = [
-  {
-    id: "f6yXdA5Xlso",
-    title: t('video.1.title'),
-    author: t('video.1.author'),
-    description: t('video.1.desc'),
-    genre: t('video.1.genre'),
-    year: "2023",
-    url: "https://youtu.be/f6yXdA5Xlso",
-    span: "lg:col-span-7"
-  },
-  {
-    id: "Fae3sNg-h4s",
-    title: t('video.2.title'),
-    author: t('video.2.author'),
-    description: t('video.2.desc'),
-    genre: t('video.2.genre'),
-    year: "2024",
-    url: "https://youtu.be/Fae3sNg-h4s",
-    span: "lg:col-span-5"
-  }
-];
 ---
 
 <Layout title="Audio-Video" description={t('audiovideo.meta.desc')}>
@@ -88,52 +45,65 @@ const videos = [
       </h2>
 
       <div class="space-y-16">
-        {soundtracks.map((track) => {
-          const meta = `${t('role.scoring')} - ${t('soundtrack.dirPrefix')} ${track.director} / ${track.genre} / ${track.year}`;
+        {soundtracks.map((track, idx) => {
+          const title = t(track.titleKey);
+          const director = t(track.creditKey);
+          const genre = t(track.genreKey);
+          const description = t(track.descKey);
+          const meta = `${t('role.scoring')} - ${t('soundtrack.dirPrefix')} ${director} / ${genre} / ${track.year}`;
           return (
-            <article class="reveal group grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <article class="reveal group grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center" style={`--stagger: ${idx}`}>
               <a
                 href={track.url}
                 data-cinema-id={track.id}
-                data-cinema-title={track.title}
+                data-cinema-title={title}
                 data-cinema-meta={meta}
                 data-cinema-url={track.url}
-                class="lg:col-span-7 block aspect-video overflow-hidden bg-[var(--color-surface)] border border-[var(--color-hairline)] group-hover:border-[var(--color-accent)] transition-colors duration-200 cursor-pointer"
+                aria-label={`${t('a11y.playVideo')} ${title}`}
+                class="relative lg:col-span-7 block aspect-video overflow-hidden bg-[var(--color-surface)] border border-[var(--color-hairline)] group-hover:border-[var(--color-accent)] transition-colors duration-200 cursor-pointer"
               >
                 <img
                   src={`https://i.ytimg.com/vi/${track.id}/maxresdefault.jpg`}
-                  onerror={`if(!this.dataset.fb){this.dataset.fb='1';this.src='https://i.ytimg.com/vi/${track.id}/sddefault.jpg'}else{this.src='https://i.ytimg.com/vi/${track.id}/hqdefault.jpg'}`}
-                  alt={track.title}
+                  data-yt-id={track.id}
+                  alt={title}
+                  width="1280"
+                  height="720"
                   loading="lazy"
+                  decoding="async"
                   class="cinema-frame-img w-full h-full object-cover"
                 />
+                <span class="cinema-play-cue absolute bottom-3.5 right-3.5" aria-hidden="true">
+                  <svg class="w-4 h-4 translate-x-[1px]" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M4 2.5L13.5 8L4 13.5V2.5Z" />
+                  </svg>
+                </span>
               </a>
               <div class="lg:col-span-5 space-y-4">
                 <p class="studio-meta text-[var(--color-accent)]">{t('role.scoring')}</p>
-                <p class="studio-meta">{t('soundtrack.dirPrefix')} {track.director} &nbsp;/&nbsp; {track.genre} / {track.year}</p>
+                <p class="studio-meta">{t('soundtrack.dirPrefix')} {director} &nbsp;/&nbsp; {genre} / {track.year}</p>
                 <h3 class="studio-display text-[28px] sm:text-[34px] text-[var(--color-ink)]">
                   <a
                     href={track.url}
                     data-cinema-id={track.id}
-                    data-cinema-title={track.title}
+                    data-cinema-title={title}
                     data-cinema-meta={meta}
                     data-cinema-url={track.url}
                     class="hover:text-[var(--color-accent)] transition-colors cursor-pointer"
                   >
-                    {track.title}
+                    {title}
                   </a>
                 </h3>
                 <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[48ch]">
-                  {track.description}
+                  {description}
                 </p>
                 <div class="pt-2">
                   <button
                     type="button"
                     data-cinema-id={track.id}
-                    data-cinema-title={track.title}
+                    data-cinema-title={title}
                     data-cinema-meta={meta}
                     data-cinema-url={track.url}
-                    class="text-[14px] font-semibold text-[var(--color-accent)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--color-accent)] hover:text-[var(--color-ink)] active:scale-[0.97] transition-[color,transform] duration-150 cursor-pointer"
                   >
                     {t('audiovideo.listen')} &rarr;
                   </button>
@@ -152,56 +122,69 @@ const videos = [
       </h2>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
-        {videos.map((video) => {
-          const meta = `${t('role.video')} - ${video.author} / ${video.genre} / ${video.year}`;
+        {videos.map((video, idx) => {
+          const title = t(video.titleKey);
+          const author = t(video.creditKey);
+          const genre = t(video.genreKey);
+          const description = t(video.descKey);
+          const meta = `${t('role.video')} - ${author} / ${genre} / ${video.year}`;
           return (
-            <article class={`reveal group ${video.span} flex flex-col space-y-4`}>
+            <article class={`reveal group ${video.videoSpan || 'lg:col-span-6'} flex flex-col space-y-4`} style={`--stagger: ${idx}`}>
               <a
                 href={video.url}
                 data-cinema-id={video.id}
-                data-cinema-title={video.title}
+                data-cinema-title={title}
                 data-cinema-meta={meta}
                 data-cinema-url={video.url}
-                class="block aspect-video overflow-hidden bg-[var(--color-surface)] border border-[var(--color-hairline)] group-hover:border-[var(--color-accent)] transition-colors duration-200 cursor-pointer"
+                aria-label={`${t('a11y.playVideo')} ${title}`}
+                class="relative block aspect-video overflow-hidden bg-[var(--color-surface)] border border-[var(--color-hairline)] group-hover:border-[var(--color-accent)] transition-colors duration-200 cursor-pointer"
               >
                 <img
                   src={`https://i.ytimg.com/vi/${video.id}/maxresdefault.jpg`}
-                  onerror={`if(!this.dataset.fb){this.dataset.fb='1';this.src='https://i.ytimg.com/vi/${video.id}/sddefault.jpg'}else{this.src='https://i.ytimg.com/vi/${video.id}/hqdefault.jpg'}`}
-                  alt={video.title}
+                  data-yt-id={video.id}
+                  alt={title}
+                  width="1280"
+                  height="720"
                   loading="lazy"
+                  decoding="async"
                   class="cinema-frame-img w-full h-full object-cover"
                 />
+                <span class="cinema-play-cue absolute bottom-3.5 right-3.5" aria-hidden="true">
+                  <svg class="w-4 h-4 translate-x-[1px]" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M4 2.5L13.5 8L4 13.5V2.5Z" />
+                  </svg>
+                </span>
               </a>
               <div class="space-y-2 flex-grow">
                 <p class="studio-meta text-[var(--color-accent)]">{t('role.video')}</p>
                 <div class="flex items-baseline justify-between gap-4">
-                  <span class="studio-meta">{video.author}</span>
-                  <span class="studio-meta">{video.genre} / {video.year}</span>
+                  <span class="studio-meta">{author}</span>
+                  <span class="studio-meta">{genre} / {video.year}</span>
                 </div>
                 <h3 class="studio-display text-[26px] text-[var(--color-ink)] group-hover:text-[var(--color-accent)] transition-colors">
                   <a
                     href={video.url}
                     data-cinema-id={video.id}
-                    data-cinema-title={video.title}
+                    data-cinema-title={title}
                     data-cinema-meta={meta}
                     data-cinema-url={video.url}
                     class="cursor-pointer"
                   >
-                    {video.title}
+                    {title}
                   </a>
                 </h3>
                 <p class="text-[14px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[55ch]">
-                  {video.description}
+                  {description}
                 </p>
               </div>
               <div class="pt-1">
                 <button
                   type="button"
                   data-cinema-id={video.id}
-                  data-cinema-title={video.title}
+                  data-cinema-title={title}
                   data-cinema-meta={meta}
                   data-cinema-url={video.url}
-                  class="text-[14px] font-semibold text-[var(--color-accent)] hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--color-accent)] hover:text-[var(--color-ink)] active:scale-[0.97] transition-[color,transform] duration-150 cursor-pointer"
                 >
                   {t('audiovideo.play')} &rarr;
                 </button>
@@ -220,15 +203,15 @@ const videos = [
         </h2>
       </div>
       <div class="lg:col-span-8 space-y-10">
-        <div class="reveal space-y-2 pb-8 border-b border-[var(--color-hairline)]">
+        <div class="reveal space-y-2 pb-8 border-b border-[var(--color-hairline)]" style="--stagger: 0">
           <h3 class="studio-display text-[22px] text-[var(--color-ink)]">{t('av.services.1.title')}</h3>
           <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[60ch]">{t('av.services.1.desc')}</p>
         </div>
-        <div class="reveal space-y-2 pb-8 border-b border-[var(--color-hairline)]">
+        <div class="reveal space-y-2 pb-8 border-b border-[var(--color-hairline)]" style="--stagger: 1">
           <h3 class="studio-display text-[22px] text-[var(--color-ink)]">{t('av.services.2.title')}</h3>
           <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[60ch]">{t('av.services.2.desc')}</p>
         </div>
-        <div class="reveal space-y-2">
+        <div class="reveal space-y-2" style="--stagger: 2">
           <h3 class="studio-display text-[22px] text-[var(--color-ink)]">{t('av.services.3.title')}</h3>
           <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[60ch]">{t('av.services.3.desc')}</p>
         </div>

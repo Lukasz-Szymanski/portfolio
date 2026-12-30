@@ -7,22 +7,51 @@ interface Props {
   description?: string;
   hideFooter?: boolean;
   fullBleedVideo?: boolean;
+  noindex?: boolean;
 }
 
 const {
   title,
-  description = "szymanski studio. Original film music and narrative video editing by Łukasz Szymański.",
+  description,
   hideFooter = false,
   fullBleedVideo = false,
+  noindex = false,
 } = Astro.props;
 
-const currentPath = Astro.url.pathname;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const route = getRouteFromUrl(Astro.url) || '/';
+const resolvedDescription = description || t('index.meta.desc');
 
-const displayTitle = title === 'Home' ? 'szymanski studio | Film Scoring & Video' : `${title} | szymanski studio`;
-const homeHref = lang === 'en' ? '/' : '/pl/';
+const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const rawRoute = getRouteFromUrl(Astro.url) || '/';
+const route = rawRoute.replace(/\/+$/, '') || '/';
+
+const displayTitle = title === 'Home' ? t('site.homeTitle') : `${title} | szymanski studio`;
+const siteOrigin = Astro.site || Astro.url.origin;
+
+const homeHref = lang === 'en' ? '/' : '/pl';
+const worksHref = lang === 'en' ? '/audio-video' : '/pl/audio-video';
+const aboutHref = lang === 'en' ? '/about' : '/pl/about';
+const contactHref = lang === 'en' ? '/contact' : '/pl/contact';
+const privacyHref = lang === 'en' ? '/privacy' : '/pl/privacy';
+
+const enHref = route;
+const plHref = route === '/' ? '/pl' : `/pl${route}`;
+
+const canonicalUrl = new URL(currentPath, siteOrigin).href.replace(/\/+$/, '') || siteOrigin.toString().replace(/\/+$/, '');
+const enAlternateUrl = new URL(enHref, siteOrigin).href.replace(/\/+$/, '');
+const plAlternateUrl = new URL(plHref, siteOrigin).href.replace(/\/+$/, '');
+const ogImageUrl = new URL('/screenshot.jpg', siteOrigin).href;
+
+const isHome = currentPath === '/' || currentPath === '/pl';
+const isWorks = currentPath === '/audio-video' || currentPath === '/pl/audio-video';
+const isAbout = currentPath === '/about' || currentPath === '/pl/about';
+const isContact = currentPath === '/contact' || currentPath === '/pl/contact';
+
+const schemaJobTitles =
+  lang === 'pl'
+    ? ['Kompozytor muzyki filmowej', 'Montażysta wideo']
+    : ['Film Composer', 'Video Editor'];
 ---
 
 <!DOCTYPE html>
@@ -31,47 +60,75 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Google Tag Manager / Google Analytics -->
-    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K8CB3445"></script>
+    <!-- Google Tag Manager / Google Analytics (Consent Mode v2) -->
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      var savedConsent = null;
+      try {
+        savedConsent = window.localStorage.getItem('studio-analytics-consent');
+      } catch (e) {}
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: savedConsent === 'granted' ? 'granted' : 'denied',
+        wait_for_update: 500
+      });
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
       gtag('js', new Date());
     </script>
+    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-K8CB3445"></script>
 
     <meta name="generator" content={Astro.generator} />
-    <meta name="description" content={description} />
-    <meta name="keywords" content="szymanski studio, film composer, film scoring, video editor, filmmaker, audio-video production, Łukasz Szymański" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="description" content={resolvedDescription} />
+    <meta name="keywords" content="szymanski studio, film composer, film scoring, video editor, filmmaker, audio-video production, Łukasz Szymański, muzyka filmowa, montaż wideo" />
     <meta name="author" content="Łukasz Szymański" />
-    <link rel="icon" href="/favicon.png" type="image/png" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" sizes="192x192" type="image/png" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+
     <title>{displayTitle}</title>
 
-    <!-- Non-blocking Google Fonts preconnect + stylesheet (replaces blocking CSS @import) -->
+    {fullBleedVideo && (
+      <link rel="preload" as="image" href="/video/showreel-poster.webp" type="image/webp" />
+    )}
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://i.ytimg.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
 
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={Astro.url} />
+    <meta property="og:locale" content={lang === 'pl' ? 'pl_PL' : 'en_US'} />
+    <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={displayTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL('/screenshot.png', Astro.url)} />
+    <meta property="og:description" content={resolvedDescription} />
+    <meta property="og:image" content={ogImageUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content={Astro.url} />
-    <meta property="twitter:title" content={displayTitle} />
-    <meta property="twitter:description" content={description} />
-    <meta property="twitter:image" content={new URL('/screenshot.png', Astro.url)} />
 
-    <link rel="canonical" href={Astro.url.href.replace(/\/$/, '')} />
-    <link rel="alternate" href={new URL(route, Astro.site || Astro.url.origin).href.replace(/\/$/, '')} hreflang="en" />
-    <link rel="alternate" href={new URL(`/pl${route === '/' ? '' : route}`, Astro.site || Astro.url.origin).href.replace(/\/$/, '')} hreflang="pl" />
-    
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonicalUrl} />
+    <meta name="twitter:title" content={displayTitle} />
+    <meta name="twitter:description" content={resolvedDescription} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    {!noindex && (
+      <>
+        <link rel="canonical" href={canonicalUrl} />
+        <link rel="alternate" href={enAlternateUrl} hreflang="en" />
+        <link rel="alternate" href={plAlternateUrl} hreflang="pl" />
+        <link rel="alternate" href={enAlternateUrl} hreflang="x-default" />
+      </>
+    )}
+
     <script type="application/ld+json" set:html={JSON.stringify({
       "@context": "https://schema.org",
       "@graph": [
@@ -80,7 +137,7 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
           "@id": "https://szymanski.studio/#person",
           "name": "Łukasz Szymański",
           "url": "https://szymanski.studio",
-          "jobTitle": ["Film Composer", "Video Editor"],
+          "jobTitle": schemaJobTitles,
           "sameAs": [
             "https://www.linkedin.com/in/lukasz-szymanski94/",
             "https://www.instagram.com/szymanski_studio/",
@@ -92,37 +149,41 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
           "@id": "https://szymanski.studio/#website",
           "url": "https://szymanski.studio",
           "name": "szymanski studio",
-          "description": "Original film music and narrative video editing by Łukasz Szymański.",
+          "description": t('site.schemaDesc'),
           "publisher": { "@id": "https://szymanski.studio/#person" },
-          "inLanguage": ["en", "pl"]
+          "inLanguage": lang
         }
       ]
     })} />
-    
+
     <script define:vars={{ currentLang: lang, currentRoute: route }}>
-      // Only auto-detect language on the root homepage "/" (never hijack direct EN subpage links)
-      const storedLang = localStorage.getItem('user-lang');
+      // Only auto-detect language on the root homepage "/" based on browser language
+      var storedLang = null;
+      try {
+        storedLang = window.localStorage.getItem('user-lang');
+      } catch (e) {}
       if (!storedLang && currentRoute === '/' && currentLang === 'en') {
-        const browserLang = navigator.language.toLowerCase();
-        const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        if (browserLang.startsWith('pl') || timeZone === 'Europe/Warsaw') {
-          localStorage.setItem('user-lang', 'pl');
-          window.location.replace('/pl/');
+        var browserLang = (navigator.language || '').toLowerCase();
+        if (browserLang.startsWith('pl')) {
+          try {
+            window.localStorage.setItem('user-lang', 'pl');
+          } catch (e) {}
+          window.location.replace('/pl');
         }
       }
     </script>
   </head>
-  <body class="bg-[var(--color-canvas)] text-[var(--color-ink)] min-h-screen flex flex-col overflow-x-hidden selection:bg-[var(--color-accent)] selection:text-white">
-    
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--color-accent)] focus:text-white focus:text-sm focus:font-semibold">
+  <body class="bg-[var(--color-canvas)] text-[var(--color-ink)] min-h-screen flex flex-col overflow-x-hidden selection:bg-[var(--color-accent-bg)] selection:text-white">
+
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[var(--color-accent-bg)] focus:text-white focus:text-sm focus:font-semibold">
       {t('a11y.skip')}
     </a>
 
     <!-- Fixed cinema grain overlay -->
-    <div class="fixed inset-0 pointer-events-none z-40 cinema-grain"></div>
+    <div class="fixed inset-0 pointer-events-none z-40 cinema-grain" aria-hidden="true"></div>
 
     {fullBleedVideo && (
-      <div class="fixed inset-0 -z-10 w-full h-full bg-[var(--color-canvas)]">
+      <div class="fixed inset-0 -z-10 w-full h-full bg-[var(--color-canvas)]" aria-hidden="true">
         <video
           id="bg-showreel"
           class="w-full h-full object-cover opacity-60"
@@ -131,10 +192,10 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
           muted
           playsinline
           preload="metadata"
-          poster="/video/showreel-poster.jpg"
+          poster="/video/showreel-poster.webp"
         >
-          <source src="/video/showreel.webm" type="video/webm" />
           <source src="/video/showreel.mp4" type="video/mp4" />
+          <source src="/video/showreel.webm" type="video/webm" />
         </video>
         <div class="absolute inset-0 bg-gradient-to-t from-[#0c0d0f] via-[#0c0d0f]/35 to-[#0c0d0f]/70"></div>
       </div>
@@ -143,21 +204,22 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
     <!-- Single-line Navigation -->
     <header class={`fixed top-0 left-0 w-full z-30 h-[68px] flex items-center ${fullBleedVideo ? 'bg-[#0c0d0f]/55 backdrop-blur-md border-b border-[var(--color-hairline)]' : 'bg-[#0c0d0f]/95 backdrop-blur-md border-b border-[var(--color-hairline)]'}`}>
       <div class="max-w-[1400px] w-full mx-auto px-6 md:px-10 flex justify-between items-center">
-        <a href={homeHref} class="font-[family-name:var(--font-display)] text-[16px] font-semibold tracking-[-0.02em] text-[var(--color-ink)] hover:text-[var(--color-accent)] transition-colors whitespace-nowrap">
-          {t('brand.name')}
+        <a href={homeHref} class="inline-flex items-center gap-2.5 font-[family-name:var(--font-display)] text-[16px] font-semibold tracking-[-0.02em] text-[var(--color-ink)] hover:text-[var(--color-accent)] transition-colors whitespace-nowrap">
+          <img src="/favicon.svg" alt="" width="22" height="22" class="w-[22px] h-[22px] shrink-0" />
+          <span>{t('brand.name')}</span>
         </a>
 
         <!-- Desktop Nav -->
         <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
-          <a href={homeHref} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${(currentPath === '/' || currentPath === '/pl/') ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.home')}</a>
-          <a href={lang === 'en' ? '/audio-video' : '/pl/audio-video'} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${(currentPath.endsWith('/audio-video') || currentPath.endsWith('/audio-video/')) ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.audiovideo')}</a>
-          <a href={lang === 'en' ? '/about' : '/pl/about'} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${(currentPath.endsWith('/about') || currentPath.endsWith('/about/')) ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.about')}</a>
-          <a href={lang === 'en' ? '/contact' : '/pl/contact'} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${(currentPath.endsWith('/contact') || currentPath.endsWith('/contact/')) ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.contact')}</a>
-          
+          <a href={homeHref} aria-current={isHome ? 'page' : undefined} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${isHome ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.home')}</a>
+          <a href={worksHref} aria-current={isWorks ? 'page' : undefined} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${isWorks ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.audiovideo')}</a>
+          <a href={aboutHref} aria-current={isAbout ? 'page' : undefined} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${isAbout ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.about')}</a>
+          <a href={contactHref} aria-current={isContact ? 'page' : undefined} class={`text-[14px] font-medium transition-colors whitespace-nowrap ${isContact ? 'text-[var(--color-ink)] border-b-2 border-[var(--color-accent)] pb-0.5' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.contact')}</a>
+
           <div class="flex items-center gap-2 border-l border-[var(--color-hairline)] pl-6 text-[12px] font-medium uppercase">
-            <a href={route} onclick="localStorage.setItem('user-lang', 'en')" class={`transition-colors ${lang === 'en' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}`}>EN</a>
-            <span class="text-[var(--color-hairline)]">/</span>
-            <a href={`/pl${route === '/' ? '/' : route}`} onclick="localStorage.setItem('user-lang', 'pl')" class={`transition-colors ${lang === 'pl' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}`}>PL</a>
+            <a href={enHref} data-lang-switch="en" aria-current={lang === 'en' ? 'true' : undefined} class={`transition-colors ${lang === 'en' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}`}>EN</a>
+            <span class="text-[var(--color-hairline)]" aria-hidden="true">/</span>
+            <a href={plHref} data-lang-switch="pl" aria-current={lang === 'pl' ? 'true' : undefined} class={`transition-colors ${lang === 'pl' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}`}>PL</a>
           </div>
         </nav>
 
@@ -168,26 +230,26 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
           aria-label={t('a11y.menu')}
           aria-expanded="false"
           aria-controls="mobile-menu"
-          class="md:hidden p-2 text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)] cursor-pointer"
+          class="md:hidden p-2 text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)] active:scale-[0.96] transition-transform duration-150 cursor-pointer"
         >
-          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
             <path id="menu-icon-open" stroke-linecap="square" d="M4 7h16M4 17h16" />
             <path id="menu-icon-close" class="hidden" stroke-linecap="square" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <!-- Mobile Menu with smooth emil-design-eng transition -->
-      <div id="mobile-menu" data-open="false" class="mobile-drawer md:hidden absolute top-[68px] left-0 w-full bg-[#0c0d0f] border-b border-[var(--color-hairline)]">
+      <!-- Mobile Menu (inert when closed to keep hidden links out of keyboard Tab order) -->
+      <div id="mobile-menu" data-open="false" inert class="mobile-drawer md:hidden absolute top-[68px] left-0 w-full bg-[#0c0d0f] border-b border-[var(--color-hairline)]">
         <div class="px-6 py-6 flex flex-col gap-4">
-          <a href={homeHref} class="mobile-nav-link text-[15px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]">{t('nav.home')}</a>
-          <a href={lang === 'en' ? '/audio-video' : '/pl/audio-video'} class="mobile-nav-link text-[15px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]">{t('nav.audiovideo')}</a>
-          <a href={lang === 'en' ? '/about' : '/pl/about'} class="mobile-nav-link text-[15px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]">{t('nav.about')}</a>
-          <a href={lang === 'en' ? '/contact' : '/pl/contact'} class="mobile-nav-link text-[15px] font-medium text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]">{t('nav.contact')}</a>
+          <a href={homeHref} aria-current={isHome ? 'page' : undefined} class={`mobile-nav-link text-[15px] font-medium ${isHome ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.home')}</a>
+          <a href={worksHref} aria-current={isWorks ? 'page' : undefined} class={`mobile-nav-link text-[15px] font-medium ${isWorks ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.audiovideo')}</a>
+          <a href={aboutHref} aria-current={isAbout ? 'page' : undefined} class={`mobile-nav-link text-[15px] font-medium ${isAbout ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.about')}</a>
+          <a href={contactHref} aria-current={isContact ? 'page' : undefined} class={`mobile-nav-link text-[15px] font-medium ${isContact ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink)]'}`}>{t('nav.contact')}</a>
           <div class="flex items-center gap-4 pt-4 border-t border-[var(--color-hairline)] text-[12px] font-medium uppercase">
-            <a href={route} onclick="localStorage.setItem('user-lang', 'en')" class={lang === 'en' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)]'}>EN</a>
-            <span class="text-[var(--color-hairline)]">/</span>
-            <a href={`/pl${route === '/' ? '/' : route}`} onclick="localStorage.setItem('user-lang', 'pl')" class={lang === 'pl' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)]'}>PL</a>
+            <a href={enHref} data-lang-switch="en" class={lang === 'en' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)]'}>EN</a>
+            <span class="text-[var(--color-hairline)]" aria-hidden="true">/</span>
+            <a href={plHref} data-lang-switch="pl" class={lang === 'pl' ? 'text-[var(--color-accent)]' : 'text-[var(--color-ink-muted)]'}>PL</a>
           </div>
         </div>
       </div>
@@ -201,12 +263,57 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
       <footer class="w-full bg-[var(--color-canvas)] border-t border-[var(--color-hairline)] mt-auto">
         <div class="max-w-[1400px] mx-auto px-6 md:px-10 py-10 flex flex-col sm:flex-row justify-between items-center gap-4 text-[13px] text-[var(--color-ink-muted)]">
           <span>&copy; {new Date().getFullYear()} {t('footer.copyright')}</span>
-          <a href="mailto:kontakt@szymanski.studio" class="hover:text-[var(--color-accent)] transition-colors">kontakt@szymanski.studio</a>
+          <div class="flex flex-wrap items-center gap-6">
+            <a href={privacyHref} class="hover:text-[var(--color-ink)] transition-colors">{t('footer.privacy')}</a>
+            <button
+              id="open-cookie-settings"
+              type="button"
+              class="hover:text-[var(--color-ink)] transition-colors cursor-pointer"
+            >
+              {t('footer.cookies')}
+            </button>
+            <a href="mailto:kontakt@szymanski.studio" data-track-email="footer" class="hover:text-[var(--color-accent)] transition-colors">
+              kontakt@szymanski.studio
+            </a>
+          </div>
         </div>
       </footer>
     )}
 
+    <!-- Minimalist Cold Obsidian Consent Banner (Google Consent Mode v2) -->
+    <aside
+      id="consent-banner"
+      data-open="false"
+      inert
+      role="region"
+      aria-label={t('consent.label')}
+      class="consent-banner fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:bottom-6 z-40 sm:max-w-md bg-[var(--color-surface)] border border-[var(--color-hairline)] p-5 shadow-2xl space-y-4"
+    >
+      <p class="text-[13px] text-[var(--color-ink-secondary)] leading-relaxed">
+        {t('consent.text')}{' '}
+        <a href={privacyHref} class="text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-accent)] transition-colors">
+          {t('consent.privacyLink')}
+        </a>
+      </p>
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="consent-accept" type="button" class="btn-primary !py-2 !px-3.5 !text-[13px] cursor-pointer">
+          {t('consent.accept')}
+        </button>
+        <button id="consent-decline" type="button" class="btn-secondary !py-2 !px-3.5 !text-[13px] cursor-pointer">
+          {t('consent.decline')}
+        </button>
+      </div>
+    </aside>
+
     <script>
+      import {
+        applyAnalyticsConsent,
+        getSavedConsent,
+        safeStorageSet,
+        trackEvent,
+      } from '../lib/analytics';
+
+      // Mobile drawer with inert + keyboard support
       const toggleBtn = document.getElementById('mobile-menu-toggle');
       const mobileMenu = document.getElementById('mobile-menu');
       const openIcon = document.getElementById('menu-icon-open');
@@ -215,6 +322,7 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
       function setMenuOpen(open: boolean) {
         if (!toggleBtn || !mobileMenu || !openIcon || !closeIcon) return;
         mobileMenu.setAttribute('data-open', open ? 'true' : 'false');
+        mobileMenu.toggleAttribute('inert', !open);
         toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
         openIcon.classList.toggle('hidden', open);
         closeIcon.classList.toggle('hidden', !open);
@@ -236,6 +344,59 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
         }
       });
 
+      // Delegated language switcher (CSP-safe, try/catch storage + analytics event)
+      document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]').forEach((link) => {
+        link.addEventListener('click', () => {
+          const targetLang = link.getAttribute('data-lang-switch');
+          if (targetLang) {
+            safeStorageSet('user-lang', targetLang);
+            trackEvent('lang_switch', { target_lang: targetLang });
+          }
+        });
+      });
+
+      // Track direct footer email click
+      document.querySelectorAll<HTMLAnchorElement>('[data-track-email]').forEach((link) => {
+        link.addEventListener('click', () => {
+          trackEvent('email_click', { location: link.getAttribute('data-track-email') || 'page' });
+        });
+      });
+
+      // Pause background showreel if user prefers reduced motion or enabled Save-Data
+      const bgShowreel = document.getElementById('bg-showreel') as HTMLVideoElement | null;
+      if (bgShowreel) {
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+        if (prefersReducedMotion || conn?.saveData) {
+          bgShowreel.pause();
+          bgShowreel.removeAttribute('autoplay');
+        }
+      }
+
+      // YouTube thumbnail fallback listener (handles both 404 errors and 120x90 gray placeholders)
+      function fallbackYtThumb(img: HTMLImageElement) {
+        const ytId = img.getAttribute('data-yt-id');
+        if (!ytId) return;
+        const step = img.dataset.fbStep || '0';
+        if (step === '0') {
+          img.dataset.fbStep = '1';
+          img.src = `https://i.ytimg.com/vi/${ytId}/sddefault.jpg`;
+        } else if (step === '1') {
+          img.dataset.fbStep = '2';
+          img.src = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+        }
+      }
+
+      document.querySelectorAll<HTMLImageElement>('img[data-yt-id]').forEach((img) => {
+        img.addEventListener('error', () => fallbackYtThumb(img));
+        img.addEventListener('load', () => {
+          if (img.naturalWidth <= 120) fallbackYtThumb(img);
+        });
+        if (img.complete && img.naturalWidth <= 120) {
+          fallbackYtThumb(img);
+        }
+      });
+
       // Motivated scroll reveals via IntersectionObserver
       const reveals = document.querySelectorAll('.reveal');
       if ('IntersectionObserver' in window) {
@@ -254,6 +415,37 @@ const homeHref = lang === 'en' ? '/' : '/pl/';
       } else {
         reveals.forEach((el) => el.classList.add('is-visible'));
       }
+
+      // Cookie Consent Banner (Google Consent Mode v2)
+      const consentBanner = document.getElementById('consent-banner');
+      const acceptBtn = document.getElementById('consent-accept');
+      const declineBtn = document.getElementById('consent-decline');
+      const reopenBtn = document.getElementById('open-cookie-settings');
+
+      function setConsentBannerOpen(open: boolean) {
+        if (!consentBanner) return;
+        consentBanner.setAttribute('data-open', open ? 'true' : 'false');
+        consentBanner.toggleAttribute('inert', !open);
+      }
+
+      if (!getSavedConsent()) {
+        setConsentBannerOpen(true);
+      }
+
+      acceptBtn?.addEventListener('click', () => {
+        applyAnalyticsConsent('granted');
+        setConsentBannerOpen(false);
+      });
+
+      declineBtn?.addEventListener('click', () => {
+        applyAnalyticsConsent('denied');
+        setConsentBannerOpen(false);
+      });
+
+      reopenBtn?.addEventListener('click', () => {
+        setConsentBannerOpen(true);
+        acceptBtn?.focus();
+      });
     </script>
   </body>
 </html>

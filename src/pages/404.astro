@@ -6,7 +6,7 @@ const tEn = useTranslations('en');
 const tPl = useTranslations('pl');
 ---
 
-<Layout title="404">
+<Layout title="404" noindex={true}>
   <section class="max-w-[1400px] mx-auto px-6 md:px-10 py-24 flex-grow flex flex-col justify-center items-start space-y-6">
     <p class="studio-eyebrow">404</p>
     <h1
@@ -31,7 +31,9 @@ const tPl = useTranslations('pl');
 </Layout>
 
 <script>
-  const isPl = window.location.pathname.startsWith('/pl') || localStorage.getItem('user-lang') === 'pl';
+  import { safeStorageGet } from '../lib/analytics';
+
+  const isPl = window.location.pathname.startsWith('/pl') || safeStorageGet('user-lang') === 'pl';
   if (isPl) {
     const title = document.getElementById('notfound-title');
     const desc = document.getElementById('notfound-desc');
@@ -39,7 +41,13 @@ const tPl = useTranslations('pl');
     const works = document.getElementById('notfound-works') as HTMLAnchorElement | null;
     if (title?.dataset.pl) title.textContent = title.dataset.pl;
     if (desc?.dataset.pl) desc.textContent = desc.dataset.pl;
-    if (home?.dataset.pl) { home.textContent = home.dataset.pl; home.href = '/pl/'; }
-    if (works?.dataset.pl) { works.textContent = works.dataset.pl; works.href = '/pl/audio-video'; }
+    if (home?.dataset.pl) {
+      home.textContent = home.dataset.pl;
+      home.href = '/pl';
+    }
+    if (works?.dataset.pl) {
+      works.textContent = works.dataset.pl;
+      works.href = '/pl/audio-video';
+    }
   }
 </script>

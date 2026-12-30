@@ -9,6 +9,7 @@ const t = useTranslations(lang);
   id="cinema-modal"
   data-open="false"
   aria-hidden="true"
+  inert
   class="cinema-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#0c0d0f]/95 backdrop-blur-md p-4 sm:p-8"
   role="dialog"
   aria-modal="true"
@@ -37,6 +38,7 @@ const t = useTranslations(lang);
         src=""
         title="Video player"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        referrerpolicy="strict-origin-when-cross-origin"
         allowfullscreen
       ></iframe>
     </div>
@@ -56,6 +58,8 @@ const t = useTranslations(lang);
 </div>
 
 <script>
+  import { trackEvent } from '../lib/analytics';
+
   const modal = document.getElementById('cinema-modal');
   const iframe = document.getElementById('cinema-modal-iframe') as HTMLIFrameElement | null;
   const titleEl = document.getElementById('cinema-modal-title');
@@ -63,18 +67,39 @@ const t = useTranslations(lang);
   const externalEl = document.getElementById('cinema-modal-external') as HTMLAnchorElement | null;
   const closeBtn = document.getElementById('cinema-modal-close');
   let lastTrigger: HTMLElement | null = null;
+  let currentVideoTitle = '';
+  let currentVideoId = '';
+
+  function getFocusableElements(): HTMLElement[] {
+    if (!modal) return [];
+    return Array.from(
+      modal.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])'
+      )
+    );
+  }
 
   function openCinemaModal(ytId: string, title: string, meta: string, url: string, trigger: HTMLElement) {
     if (!modal || !iframe || !titleEl || !metaEl || !externalEl) return;
     lastTrigger = trigger;
+    currentVideoId = ytId;
+    currentVideoTitle = title;
     titleEl.textContent = title;
     metaEl.textContent = meta;
     externalEl.href = url;
-    iframe.src = `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&modestbranding=1`;
+    iframe.title = title;
+    iframe.src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
+    modal.removeAttribute('inert');
     modal.setAttribute('data-open', 'true');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     closeBtn?.focus();
+
+    trackEvent('video_play', {
+      video_id: ytId,
+      video_title: title,
+      page_path: window.location.pathname,
+    });
   }
 
   function closeCinemaModal() {
@@ -83,6 +108,7 @@ const t = useTranslations(lang);
     iframe.src = '';
     modal.setAttribute('data-open', 'false');
     modal.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('inert', '');
     document.body.style.overflow = '';
     lastTrigger?.focus();
     lastTrigger = null;
@@ -99,6 +125,15 @@ const t = useTranslations(lang);
     });
   });
 
+  externalEl?.addEventListener('click', () => {
+    if (currentVideoId) {
+      trackEvent('youtube_outbound', {
+        video_id: currentVideoId,
+        video_title: currentVideoTitle,
+      });
+    }
+  });
+
   closeBtn?.addEventListener('click', closeCinemaModal);
 
   modal?.addEventListener('click', (e) => {
@@ -106,8 +141,25 @@ const t = useTranslations(lang);
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal?.getAttribute('data-open') === 'true') {
+    if (modal?.getAttribute('data-open') !== 'true') return;
+
+    if (e.key === 'Escape') {
       closeCinemaModal();
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      const focusable = getFocusableElements();
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 </script>

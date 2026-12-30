@@ -1,0 +1,54 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { useTranslations } from '../../i18n/utils';
+
+interface Props {
+  lang: 'en' | 'pl';
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const base = lang === 'pl' ? '/pl' : '';
+---
+
+<Layout title={t('privacy.title')} description={t('privacy.meta.desc')}>
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10 py-16 md:py-24 w-full">
+    <article class="max-w-3xl space-y-12">
+      <header class="space-y-4 pb-8 border-b border-[var(--color-hairline)]">
+        <p class="studio-eyebrow">{t('footer.privacy')}</p>
+        <h1 class="studio-display text-[38px] sm:text-[52px] text-[var(--color-ink)]">
+          {t('privacy.title')}
+        </h1>
+        <p class="studio-meta">{t('privacy.updated')}</p>
+      </header>
+
+      <div class="space-y-10">
+        <section class="space-y-3">
+          <h2 class="studio-display text-[22px] text-[var(--color-ink)]">{t('privacy.s1.title')}</h2>
+          <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[64ch]">{t('privacy.s1.body')}</p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="studio-display text-[22px] text-[var(--color-ink)]">{t('privacy.s2.title')}</h2>
+          <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[64ch]">{t('privacy.s2.body')}</p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="studio-display text-[22px] text-[var(--color-ink)]">{t('privacy.s3.title')}</h2>
+          <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[64ch]">{t('privacy.s3.body')}</p>
+        </section>
+
+        <section class="space-y-3">
+          <h2 class="studio-display text-[22px] text-[var(--color-ink)]">{t('privacy.s4.title')}</h2>
+          <p class="text-[15px] text-[var(--color-ink-secondary)] leading-relaxed max-w-[64ch]">{t('privacy.s4.body')}</p>
+        </section>
+      </div>
+
+      <div class="pt-6 border-t border-[var(--color-hairline)]">
+        <a href={base || '/'} class="text-[14px] font-medium text-[var(--color-ink)] hover:text-[var(--color-accent)] transition-colors">
+          &larr; {t('404.home')}
+        </a>
+      </div>
+    </article>
+  </div>
+</Layout>
