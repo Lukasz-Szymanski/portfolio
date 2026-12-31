@@ -10,7 +10,10 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 
 const email = 'kontakt@szymanski.studio';
-const formEndpoint = import.meta.env.PUBLIC_CONTACT_FORM_ENDPOINT || '';
+const formEndpoint =
+  import.meta.env.PUBLIC_CONTACT_FORM_ENDPOINT || 'https://api.web3forms.com/submit';
+const web3formsAccessKey =
+  import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY || '6e7151ff-1f9e-4f4c-bb73-55fbd05be849';
 
 const socialLinks = [
   { name: 'YouTube', url: 'https://www.youtube.com/channel/UCKNDC6ymPscd0PPdEGr8eJw' },
@@ -91,15 +94,17 @@ const socialLinks = [
         </div>
       </div>
 
-      <!-- Right: Inquiry Composer (Direct Endpoint if configured, else mailto + copy fallback) -->
+      <!-- Right: Inquiry Composer (Web3Forms direct delivery with mailto + copy fallback) -->
       <div class="lg:col-span-6 bg-[var(--color-surface)] border border-[var(--color-hairline)] p-6 sm:p-10 space-y-6">
         <h2 class="studio-display text-[24px] text-[var(--color-ink)]">{t('contact.form.title')}</h2>
 
         <form
           id="studio-contact-form"
-          novalidate
+          action={formEndpoint}
+          method="POST"
           data-email={email}
           data-endpoint={formEndpoint}
+          data-access-key={web3formsAccessKey}
           data-sending-text={t('contact.form.sending')}
           data-submit-text={t('contact.form.submit')}
           data-sent-direct-text={t('contact.form.sentDirect')}
@@ -107,6 +112,19 @@ const socialLinks = [
           data-send-error-text={t('contact.form.sendError')}
           class="space-y-5"
         >
+          <input type="hidden" name="access_key" value={web3formsAccessKey} />
+          <input type="hidden" name="subject" value="[szymanski.studio] New inquiry" />
+          <input type="hidden" name="from_name" value="szymanski.studio" />
+          <input
+            id="contact-botcheck"
+            type="checkbox"
+            name="botcheck"
+            class="hidden"
+            style="display: none;"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+          />
           <div class="flex flex-col gap-2">
             <label for="contact-email" class="text-[13px] font-medium text-[var(--color-ink)]">
               {t('contact.form.email')}
@@ -130,7 +148,7 @@ const socialLinks = [
             <label for="contact-type" class="text-[13px] font-medium text-[var(--color-ink)]">
               {t('contact.form.type')}
             </label>
-            <select id="contact-type" name="project-type" class="studio-input">
+            <select id="contact-type" name="project_type" class="studio-input">
               <option value={t('contact.form.typeScoring')}>{t('contact.form.typeScoring')}</option>
               <option value={t('contact.form.typeVideo')}>{t('contact.form.typeVideo')}</option>
               <option value={t('contact.form.typeBoth')}>{t('contact.form.typeBoth')}</option>
@@ -284,8 +302,9 @@ const socialLinks = [
     });
   });
 
-  // Inquiry form handler: inline validation + optional direct endpoint + mailto/copy fallback
+  // Inquiry form handler: inline validation + Web3Forms direct endpoint + mailto/copy fallback
   const form = document.getElementById('studio-contact-form') as HTMLFormElement | null;
+  const botcheckInput = document.getElementById('contact-botcheck') as HTMLInputElement | null;
   const submitBtn = document.getElementById('contact-submit-btn') as HTMLButtonElement | null;
   const feedback = document.getElementById('form-feedback');
   const feedbackText = document.getElementById('form-feedback-text');
@@ -295,10 +314,21 @@ const socialLinks = [
   const copyMsgError = document.getElementById('copy-msg-error');
   let composedBody = '';
 
+  // Enable custom inline validation when JS is active (native validation stays active without JS)
+  if (form) {
+    form.noValidate = true;
+  }
+
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    // Silently discard automated honeypot submissions
+    if (botcheckInput?.checked) {
+      form.reset();
+      return;
+    }
 
     const fromEmail = emailInput?.value.trim() || '';
     const projectType = typeSelect?.value || '';
@@ -327,6 +357,7 @@ const socialLinks = [
 
     const targetEmail = form.getAttribute('data-email') || 'kontakt@szymanski.studio';
     const endpoint = form.getAttribute('data-endpoint') || '';
+    const accessKey = form.getAttribute('data-access-key') || '';
     const sendingText = form.getAttribute('data-sending-text') || 'Sending...';
     const submitText = form.getAttribute('data-submit-text') || 'Send inquiry';
     const sentDirectText = form.getAttribute('data-sent-direct-text') || '';
@@ -336,39 +367,67 @@ const socialLinks = [
     const subject = `[szymanski.studio] ${projectType}`;
     composedBody = `From: ${fromEmail}\nProject: ${projectType}\n\n${message}`;
 
-    trackEvent('contact_submit', {
-      project_type: projectType,
-      method: endpoint ? 'direct_api' : 'mailto',
-    });
+    feedback?.classList.add('hidden');
 
-    if (endpoint) {
+    if (endpoint && accessKey) {
       if (submitBtn) {
         submitBtn.disabled = true;
+        submitBtn.setAttribute('aria-busy', 'true');
         submitBtn.textContent = sendingText;
       }
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+
       try {
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ email: fromEmail, projectType, message }),
+          signal: controller.signal,
+          body: JSON.stringify({
+            access_key: accessKey,
+            subject,
+            from_name: 'szymanski.studio',
+            email: fromEmail,
+            project_type: projectType,
+            message,
+            botcheck: '',
+          }),
         });
-        if (!res.ok) throw new Error('Request failed');
+        const data = (await res.json().catch(() => null)) as { success?: boolean; message?: string } | null;
+        if (!res.ok || (data && data.success === false)) {
+          throw new Error(data?.message || 'Request failed');
+        }
+        trackEvent('contact_submit', {
+          project_type: projectType,
+          method: 'direct_api',
+        });
         if (feedbackText && sentDirectText) feedbackText.textContent = sentDirectText;
         copyMsgWrap?.classList.add('hidden');
         feedback?.classList.remove('hidden');
         form.reset();
         return;
       } catch {
+        trackEvent('contact_submit', {
+          project_type: projectType,
+          method: 'mailto_fallback',
+        });
         if (feedbackText && sendErrorText) feedbackText.textContent = sendErrorText;
         copyMsgWrap?.classList.remove('hidden');
         feedback?.classList.remove('hidden');
       } finally {
+        window.clearTimeout(timeoutId);
         if (submitBtn) {
           submitBtn.disabled = false;
+          submitBtn.removeAttribute('aria-busy');
           submitBtn.textContent = submitText;
         }
       }
     } else {
+      trackEvent('contact_submit', {
+        project_type: projectType,
+        method: 'mailto',
+      });
       if (feedbackText && sentMailtoText) feedbackText.textContent = sentMailtoText;
       copyMsgWrap?.classList.remove('hidden');
       feedback?.classList.remove('hidden');

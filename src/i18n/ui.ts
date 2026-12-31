@@ -150,8 +150,8 @@ export const ui = {
     'privacy.s2.body': 'With your consent, the site uses Google Analytics 4 via Google Tag Manager (Google Consent Mode v2) to understand page visits and player interactions. Analytics storage stays disabled until you accept it in the cookie banner, and you can change your decision anytime via the Cookies link in the footer.',
     'privacy.s3.title': 'Embedded YouTube Videos',
     'privacy.s3.body': 'Project previews open inside a privacy-enhanced YouTube player (youtube-nocookie.com) only when you click play. No YouTube player iframe loads before you interact with a project.',
-    'privacy.s4.title': 'Local Preferences & Inquiries',
-    'privacy.s4.body': 'The site stores your chosen language (EN/PL) and cookie consent choice in your browser\'s localStorage. Messages sent to kontakt@szymanski.studio are used solely to reply to your project inquiry.',
+    'privacy.s4.title': 'Local Preferences & Contact Form',
+    'privacy.s4.body': 'The site stores your chosen language (EN/PL) and cookie consent choice in your browser\'s localStorage. Inquiries submitted through the contact form (email address, project type, and message) are transmitted via Web3Forms (web3forms.com) and delivered to kontakt@szymanski.studio solely to reply to your project inquiry.',
 
     // 404
     '404.title': 'This scene doesn\'t exist.',
@@ -302,8 +302,8 @@ export const ui = {
     'privacy.s2.body': 'Za Twoją zgodą strona korzysta z Google Analytics 4 przez Google Tag Manager (Google Consent Mode v2), aby mierzyć podstawowy ruch oraz interakcje z odtwarzaczem. Zapisywanie cookies analitycznych pozostaje wyłączone do czasu Twojej akceptacji w banerze i możesz zmienić decyzję w dowolnym momencie linkiem Cookies w stopce.',
     'privacy.s3.title': 'Osadzone materiały YouTube',
     'privacy.s3.body': 'Podglądy realizacji otwierają się w trybie zwiększonej prywatności YouTube (youtube-nocookie.com) dopiero po kliknięciu odtwarzania. Przed interakcją z materiałem iframe YouTube nie jest ładowany.',
-    'privacy.s4.title': 'Ustawienia lokalne i zapytania',
-    'privacy.s4.body': 'Strona zapisuje w localStorage przeglądarki wyłącznie wybraną wersję językową (EN/PL) oraz decyzję dotyczącą cookies. Wiadomości kierowane na kontakt@szymanski.studio służą wyłącznie do obsługi zapytań projektowych.',
+    'privacy.s4.title': 'Ustawienia lokalne i formularz kontaktowy',
+    'privacy.s4.body': 'Strona zapisuje w localStorage przeglądarki wyłącznie wybraną wersję językową (EN/PL) oraz decyzję dotyczącą cookies. Zapytania wysyłane przez formularz kontaktowy (adres e-mail, rodzaj projektu i treść wiadomości) są przekazywane za pośrednictwem usługi Web3Forms (web3forms.com) na adres kontakt@szymanski.studio i wykorzystywane wyłącznie do obsługi Twojego zapytania.',
 
     // 404
     '404.title': 'Ta scena nie istnieje.',
